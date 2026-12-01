@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSpace } from '@/contexts/SpaceContext';
 import type { Label, Space } from '@/types';
 import { SidePanel } from '@/components/Modal';
-import { cn } from '@/lib/utils';
+import { MAX_IMAGE_BYTES, cn, formatBytes } from '@/lib/utils';
 import { CURRENCIES, DEFAULT_CURRENCY, currencySymbol, formatMoney } from '@/lib/money';
 import { FieldsManager } from './FieldsManager';
 
@@ -62,6 +62,13 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
   // pessoa ficava sem pista nenhuma de por que a imagem nao subia.
   async function uploadAsset(what: 'bg' | 'logo', file: File) {
     setUpErr(null);
+    if (file.size > MAX_IMAGE_BYTES) {
+      setUpErr({
+        what,
+        msg: t('common.imageTooBig', { size: formatBytes(file.size), max: formatBytes(MAX_IMAGE_BYTES) }),
+      });
+      return;
+    }
     setUpBusy(what);
     try {
       const url = await api.storage.uploadSpaceAsset(space!.id, file);

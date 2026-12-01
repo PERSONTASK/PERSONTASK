@@ -8,7 +8,7 @@ import { Logo } from '@/components/Logo';
 import { Avatar } from '@/components/Avatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { formatDate } from '@/lib/utils';
+import { MAX_IMAGE_BYTES, formatBytes, formatDate } from '@/lib/utils';
 
 export function ProfilePage() {
   const { t, i18n } = useTranslation();
@@ -17,6 +17,7 @@ export function ProfilePage() {
   const avatarInput = useRef<HTMLInputElement>(null);
   const [myItems, setMyItems] = useState<{ id: string; title: string; due_at: string | null }[]>([]);
   const [myColumns, setMyColumns] = useState<{ id: string; title: string }[]>([]);
+  const [avatarErr, setAvatarErr] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -27,8 +28,19 @@ export function ProfilePage() {
   if (!profile) return null;
 
   async function uploadAvatar(file: File) {
-    const url = await api.storage.uploadAvatar(user!.id, file);
-    await updateProfile({ avatar_url: url });
+    setAvatarErr('');
+    if (file.size > MAX_IMAGE_BYTES) {
+      setAvatarErr(t('common.imageTooBig', { size: formatBytes(file.size), max: formatBytes(MAX_IMAGE_BYTES) }));
+      return;
+    }
+    try {
+      const url = await api.storage.uploadAvatar(user!.id, file);
+      await updateProfile({ avatar_url: url });
+    } catch (e) {
+      // Sem o catch a falha ficava invisivel: o seletor fechava e nada acontecia.
+      console.error('[perfil] falha ao enviar avatar', e);
+      setAvatarErr(e instanceof Error ? e.message : t('item.uploadFailed'));
+    }
   }
 
   return (
@@ -72,6 +84,9 @@ export function ProfilePage() {
               <p className="text-sm text-ink-soft">{profile.email}</p>
             </div>
           </div>
+          {avatarErr && (
+            <p className="mt-3 break-words text-xs font-medium text-red-500">{avatarErr}</p>
+          )}
         </div>
 
         {/* Preferences */}

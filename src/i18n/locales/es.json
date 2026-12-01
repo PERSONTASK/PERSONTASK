@@ -1,5 +1,6 @@
 {
   "common": {
+    "imageTooBig": "La imagen tiene {{size}} y el límite es {{max}}. Elige una más pequeña.",
     "edit": "Editar",
     "appName": "PERSONTASK",
     "tagline": "Tareas y personas, por responsabilidad.",

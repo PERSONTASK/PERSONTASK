@@ -90,6 +90,8 @@ export const ACCEPTED_UPLOAD =
   '.pdf,.xls,.xlsx,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.svg';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+/** Imagem de interface (fundo e logo do Espaco, avatar). Barrada antes de subir. */
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /** Simple id for optimistic UI before the DB assigns one. */
 export function tempId(): string {
