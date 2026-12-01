@@ -34,6 +34,12 @@ function SettingsSection({ icon, title, children }: { icon: ReactNode; title: st
   );
 }
 
+/** Falha de upload do Espaco, dita onde ela aconteceu. */
+function UploadError({ err, what }: { err: { what: string; msg: string } | null; what: string }) {
+  if (!err || err.what !== what) return null;
+  return <p className="min-w-0 flex-1 break-words text-xs font-medium text-red-500">{err.msg}</p>;
+}
+
 export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const { isPremium } = useAuth();
@@ -41,6 +47,8 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const bgInput = useRef<HTMLInputElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
+  const [upErr, setUpErr] = useState<{ what: 'bg' | 'logo'; msg: string } | null>(null);
+  const [upBusy, setUpBusy] = useState<'bg' | 'logo' | null>(null);
 
   if (!space) return null;
 
@@ -49,14 +57,21 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
     await reloadSpace();
   }
 
-  async function uploadBg(file: File) {
-    const url = await api.storage.uploadSpaceAsset(space!.id, file);
-    await patchSpace({ bg_image_url: url });
-  }
-
-  async function uploadLogo(file: File) {
-    const url = await api.storage.uploadSpaceAsset(space!.id, file);
-    await patchSpace({ logo_url: url });
+  // Um caminho so para fundo e logo, com o erro aparecendo na tela.
+  // Sem o catch a falha virava "unhandled rejection": nada acontecia e a
+  // pessoa ficava sem pista nenhuma de por que a imagem nao subia.
+  async function uploadAsset(what: 'bg' | 'logo', file: File) {
+    setUpErr(null);
+    setUpBusy(what);
+    try {
+      const url = await api.storage.uploadSpaceAsset(space!.id, file);
+      await patchSpace(what === 'bg' ? { bg_image_url: url } : { logo_url: url });
+    } catch (e) {
+      console.error('[espaco] falha ao enviar imagem', e);
+      setUpErr({ what, msg: e instanceof Error ? e.message : t('item.uploadFailed') });
+    } finally {
+      setUpBusy(null);
+    }
   }
 
   async function deleteSpace() {
@@ -124,9 +139,13 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => e.target.files?.[0] && uploadBg(e.target.files[0])}
+                  onChange={(e) => e.target.files?.[0] && uploadAsset('bg', e.target.files[0])}
                 />
-                <button className="btn-secondary" onClick={() => bgInput.current?.click()}>
+                <button
+                  className="btn-secondary"
+                  disabled={upBusy === 'bg'}
+                  onClick={() => bgInput.current?.click()}
+                >
                   <Upload size={15} /> {t('space.backgroundImage')}
                 </button>
                 {space.bg_image_url && (
@@ -134,6 +153,7 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
                     <Trash2 size={14} /> {t('common.remove')}
                   </button>
                 )}
+                <UploadError err={upErr} what="bg" />
               </div>
             ) : (
               <div className="mt-1.5">
@@ -163,7 +183,7 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
+                onChange={(e) => e.target.files?.[0] && uploadAsset('logo', e.target.files[0])}
               />
               <button className="btn-secondary" onClick={() => logoInput.current?.click()}>
                 <Upload size={15} /> {space.logo_url ? t('common.edit') : t('space.companyLogo')}
@@ -173,6 +193,7 @@ export function SpaceSettingsPanel({ onClose }: { onClose: () => void }) {
                   <Trash2 size={14} /> {t('common.remove')}
                 </button>
               )}
+              <UploadError err={upErr} what="logo" />
             </div>
           ) : (
             <PremiumLock text={t('space.premiumLogo')} />

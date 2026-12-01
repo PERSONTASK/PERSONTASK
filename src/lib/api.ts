@@ -1077,7 +1077,7 @@ export const api = {
   // ── Storage (fundos/logos de Espaço e avatares) ────────────────────────
   storage: {
     async uploadSpaceAsset(spaceId: string, file: File): Promise<string> {
-      const path = `${spaceId}/${crypto.randomUUID()}-${file.name}`;
+      const path = `${spaceId}/${crypto.randomUUID()}-${storageSafeName(file.name)}`;
       const up = await supabase.storage.from(BUCKETS.spaceBackgrounds).upload(path, file, {
         contentType: file.type,
         upsert: true,
@@ -1086,7 +1086,7 @@ export const api = {
       return supabase.storage.from(BUCKETS.spaceBackgrounds).getPublicUrl(path).data.publicUrl;
     },
     async uploadAvatar(userId: string, file: File): Promise<string> {
-      const path = `${userId}/${crypto.randomUUID()}-${file.name}`;
+      const path = `${userId}/${crypto.randomUUID()}-${storageSafeName(file.name)}`;
       const up = await supabase.storage.from(BUCKETS.avatars).upload(path, file, {
         contentType: file.type,
         upsert: true,
