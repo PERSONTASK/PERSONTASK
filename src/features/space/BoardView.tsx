@@ -6,6 +6,7 @@ import {
   closestCorners,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -23,6 +24,21 @@ import { ColumnDialog } from './ColumnDialog';
 import { ItemDetail } from './ItemDetail';
 
 type ItemMap = Record<string, Item[]>;
+
+// Arrastando Coluna, só Coluna pode ser alvo.
+// Os cards também são droppables e, dentro da Coluna de destino, ficam mais
+// perto do ponteiro que a própria Coluna — o closestCorners elegia o card, o
+// `over` chegava com id de item e o drop era descartado em silêncio. Era por
+// isso que a Coluna só entrava onde não houvesse card para interceptar.
+const collisionDetection: CollisionDetection = (args) => {
+  if (args.active.data.current?.type !== 'column') return closestCorners(args);
+  return closestCorners({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(
+      (c) => c.data.current?.type === 'column',
+    ),
+  });
+};
 
 export function BoardView({ boardId, query }: { boardId: string; query: string }) {
   const { t, i18n } = useTranslation();
@@ -111,9 +127,11 @@ export function BoardView({ boardId, query }: { boardId: string; query: string }
 
     // Reordenar Colunas
     if (active.data.current?.type === 'column') {
-      if (active.id !== over.id && columns.some((c) => c.id === over.id)) {
-        const oldIndex = columns.findIndex((c) => c.id === active.id);
-        const newIndex = columns.findIndex((c) => c.id === over.id);
+      // `over` ainda pode chegar como card: resolve para a Coluna que o contém.
+      const overCol = findContainer(String(over.id));
+      const oldIndex = columns.findIndex((c) => c.id === active.id);
+      const newIndex = overCol ? columns.findIndex((c) => c.id === overCol) : -1;
+      if (oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex) {
         const next = arrayMove(columns, oldIndex, newIndex);
         setColumns(next);
         api.columns.reorder(next.map((c) => c.id)).catch(() => reload());
@@ -204,7 +222,7 @@ export function BoardView({ boardId, query }: { boardId: string; query: string }
     <>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collisionDetection}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}

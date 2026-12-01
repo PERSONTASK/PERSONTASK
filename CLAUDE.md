@@ -193,6 +193,11 @@ curl -sL https://persontask.com.br/termos.html | grep -o "<title>[^<]*"
 curl -s https://persontask.com.br/ | grep -o 'assets/index-[A-Za-z0-9_-]*\.js'   # compara com dist/index.html
 ```
 
+⚠️ **O `-L` não é enfeite.** O Cloudflare responde `307 → /manual` em qualquer `.html` (ele tira a extensão). Sem `-L`, `curl` devolve **corpo vazio** e o `grep` não acha nada — parece que o arquivo não subiu quando subiu. Para arquivo publicado, compare o **tamanho** com o local:
+```bash
+curl -sL https://persontask.com.br/manual.html | wc -c   # tem de bater com public/manual.html
+```
+
 ## ⚠️ Anexos: o nome do arquivo não pode ir cru para o Storage
 A chave do Supabase Storage aceita só um conjunto restrito de caracteres. Nome com **acento, espaço ou símbolo** — normal em português ("Tela de reunião_TOTVS Gestão.png") — é recusado com `StorageApiError: Invalid key`, e o upload falha.
 
@@ -234,3 +239,12 @@ Número também não distingue `.1` de `.10` e exibe `29102026` como `29.102.026
 
 ## ⚠️ Ordenar campos: arrastar, não setas
 As setas ↑↓ que eu tinha feito ficaram ruins — cada clique regravava TODAS as posições e recarregava o Espaço inteiro, então mover um campo várias casas travava. Agora é **arrastar pela alcinha** (`@dnd-kit`, igual às colunas), com a ordem mudando na tela antes de gravar. A alcinha existe porque o painel rola: arrastar pelo cartão inteiro briga com a rolagem.
+
+## ⚠️ Arrastar Coluna: o card do destino intercepta o drop
+**Sintoma:** no Quadro, arrastar uma Coluna só funcionava quando o destino era uma **Coluna vazia**. Soltando sobre uma Coluna que tem cards, a Coluna voltava sozinha para o lugar — sem erro no Console, sem aviso, sem nada.
+
+**Causa:** Colunas e cards são **droppables do mesmo `DndContext`** (`useSortable` nos dois). O `closestCorners` escolhe o droppable mais próximo — e um card dentro da Coluna de destino está sempre mais perto do ponteiro que a borda da própria Coluna. Então o `over` chegava no `onDragEnd` com **id de item**, o teste `columns.some(c => c.id === over.id)` dava `false` e o drop era **descartado em silêncio**. Coluna vazia funcionava só porque não tinha card para interceptar. Pelo mesmo motivo as outras Colunas não abriam espaço durante o arraste: o `horizontalListSortingStrategy` recebia um `over` que não é Coluna.
+
+**Solução** (`BoardView.tsx`): detector de colisão por **tipo de arraste** — arrastando Coluna, `droppableContainers` é filtrado para `type === 'column'` antes de passar pelo `closestCorners`; arrastando item, segue como era (item precisa poder cair em Coluna vazia). O `onDragEnd` ainda resolve `over` pelo `findContainer`, por garantia, e valida os dois índices antes do `arrayMove`.
+
+**Regra geral:** em `DndContext` com dois tipos de arraste, **filtre os droppables pelo tipo do `active`**. Sem isso o alvo aninhado rouba a colisão do alvo que o contém.
