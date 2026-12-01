@@ -623,9 +623,10 @@
     "suggest": "Suggest by name",
     "linkedCount": "{{count}} of {{total}} field mapped",
     "linkedCount_other": "{{count}} of {{total}} fields mapped",
-    "note": "Only destinations of the same type are offered. For dropdowns, the option chosen on the card must also exist in the destination field, otherwise the value will not travel.",
+    "note": "Only fields of the SAME TYPE can be mapped — text with text, number with number, date with date. A field with no same-type destination is left out and its value does not travel with the card. For dropdowns, the option chosen on the card must also exist in the destination field.",
     "noSourceFields": "This Space has no custom fields — nothing to map.",
     "loadFailed": "Could not load the fields. Please try again.",
-    "saveFailed": "Could not save the mapping. Please try again."
+    "saveFailed": "Could not save the mapping. Please try again.",
+    "noTarget": "— no field of the same type —"
   }
 }

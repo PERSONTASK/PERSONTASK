@@ -623,9 +623,10 @@
     "suggest": "Sugerir por nombre",
     "linkedCount": "{{count}} de {{total}} campo asociado",
     "linkedCount_other": "{{count}} de {{total}} campos asociados",
-    "note": "Solo se ofrecen destinos del mismo tipo. En listas desplegables, la opción elegida en la tarjeta también debe existir en el campo de destino, si no el valor no viaja.",
+    "note": "Solo se pueden asociar campos del MISMO TIPO — texto con texto, número con número, fecha con fecha. El campo sin ningún destino del mismo tipo queda fuera y su valor no viaja con la tarjeta. En listas desplegables, la opción elegida en la tarjeta también debe existir en el campo de destino.",
     "noSourceFields": "Este Espacio no tiene campos personalizados — no hay nada que asociar.",
     "loadFailed": "No pude cargar los campos. Inténtalo de nuevo.",
-    "saveFailed": "No pude guardar la asociación. Inténtalo de nuevo."
+    "saveFailed": "No pude guardar la asociación. Inténtalo de nuevo.",
+    "noTarget": "— sin campo del mismo tipo —"
   }
 }

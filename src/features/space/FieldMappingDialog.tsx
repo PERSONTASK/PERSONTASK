@@ -135,25 +135,33 @@ export function FieldMappingDialog({
                         </span>
                       </span>
                       <ArrowRight size={14} className="shrink-0 text-ink-faint" />
-                      <select
-                        className="field w-[46%] py-1 text-sm"
-                        value={map[from.id] ?? ''}
-                        onChange={(e) =>
-                          setMap((prev) => {
-                            const next = { ...prev };
-                            if (e.target.value) next[from.id] = e.target.value;
-                            else delete next[from.id];
-                            return next;
-                          })
-                        }
-                      >
-                        <option value="">{t('mapping.skip')}</option>
-                        {options.map((to) => (
-                          <option key={to.id} value={to.id}>
-                            {to.name}
-                          </option>
-                        ))}
-                      </select>
+                      {options.length === 0 ? (
+                        /* Sem destino do mesmo tipo não há o que escolher — dizer
+                           isso é mais honesto do que oferecer uma lista vazia. */
+                        <span className="w-[46%] shrink-0 truncate rounded-lg border border-dashed border-line/25 px-2 py-1 text-xs text-ink-faint">
+                          {t('mapping.noTarget')}
+                        </span>
+                      ) : (
+                        <select
+                          className="field w-[46%] py-1 text-sm"
+                          value={map[from.id] ?? ''}
+                          onChange={(e) =>
+                            setMap((prev) => {
+                              const next = { ...prev };
+                              if (e.target.value) next[from.id] = e.target.value;
+                              else delete next[from.id];
+                              return next;
+                            })
+                          }
+                        >
+                          <option value="">{t('mapping.skip')}</option>
+                          {options.map((to) => (
+                            <option key={to.id} value={to.id}>
+                              {to.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   );
                 })}

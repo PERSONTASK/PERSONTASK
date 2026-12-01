@@ -214,6 +214,19 @@ Adivinhar o par de campos por nome+tipo funcionava só quando os dois Espaços t
 - **SQL:** `supabase/field-mapping.sql` — tabela `field_mappings (source_space_id, target_space_id, map jsonb)`, única por par. RLS exige `item.edit` **nos dois** Espaços, porque o de/para revela os nomes dos campos de ambos.
 - `FieldMappingDialog.tsx` abre **sozinho na primeira migração** entre dois Espaços, pré-preenchido por `suggestFieldMap()` (a antiga heurística, agora só sugestão). Depois fica guardado, e há um botão no diálogo de migração para rever.
 - Só são oferecidos destinos do **mesmo tipo**; `copyMatchingFieldValues` segue o mapa gravado e, na falta dele, cai na sugestão.
+- O campo de origem **sem nenhum destino do mesmo tipo** aparece como *"sem campo do mesmo tipo"* (`mapping.noTarget`) no lugar da lista — oferecer um seletor vazio escondia o motivo de o valor não viajar. O aviso em âmbar (`mapping.note`) diz a regra com todas as letras, e o manual (seção 10) repete.
+
+## ⚠️ Campo de CÓDIGO não é campo de número
+Homologando o TECHCONN PROJETOS contra o TECHCONN FINANCEIRO (01/12/2026), os códigos `Cód. Projeto` e `NR. Proposta` estavam como **número** num Espaço e **texto** no outro. Eles seguem `DDMMYYYY` (+ sufixo de versão), então o tipo número **comia o zero da frente** nos dias 1 a 9: `06012022` estava gravado como `6012022`. Eram **74 valores já corrompidos** — silenciosamente, desde a montagem.
+
+Número também não distingue `.1` de `.10` e exibe `29102026` como `29.102.026` (separador de milhar fingindo de código). **Código, CNPJ, NR, matrícula: texto.** Número é só para o que entra em conta.
+
+- Correção: `supabase/fix-tipos-techconn.sql` (idempotente, numa transação, com tabela de backup `backup_campos_20261201` e o bloco de rollback comentado no fim).
+- A convergência foi para **texto**, não para número: os campos de HORAS do FINANCEIRO guardam `"SOB DEMANDA"`, `"40 mensais"`, `"15%"` — 27 registros que virar número apagaria. Só o PROJETOS mudou.
+- Junto saiu o erro de digitação `"Tehconn"` na lista do `FATURAMENTO` (23 cards): em `select`, a opção precisa existir **nos dois** Espaços, então aquele valor nunca migrava.
+
+## ⚠️ PostgREST corta em 1000 linhas
+`?limit=5000` **não** vence o `db-max-rows` do Supabase (1000). Numa conferência de dados eu contei 17 valores onde havia 145 e quase montei a migração em cima disso. Ao levantar dados pela API REST, **pagine** (`limit=1000&offset=N` até vir página curta) e confira o total contra uma contagem independente.
 
 ## Comentários: editar e apagar (dez/2026)
 - **SQL:** `supabase/comment-edit.sql` — coluna `comments.edited_at` + política `comments_upd` restrita ao autor. A política de DELETE já existia (autor ou `item.delete`), mas **não havia UI nenhuma** nem método no `api`.

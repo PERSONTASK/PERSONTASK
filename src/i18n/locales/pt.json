@@ -623,9 +623,10 @@
     "suggest": "Sugerir pelo nome",
     "linkedCount": "{{count}} de {{total}} campo associado",
     "linkedCount_other": "{{count}} de {{total}} campos associados",
-    "note": "Só aparecem destinos do mesmo tipo. Em lista suspensa, a opção escolhida no card também precisa existir no campo de destino, senão o valor não vai.",
+    "note": "Só é possível associar campos do MESMO TIPO — texto com texto, número com número, data com data. Campo sem nenhum destino do mesmo tipo fica de fora e o valor não viaja junto com o card. Em lista suspensa, a opção escolhida no card também precisa existir no campo de destino.",
     "noSourceFields": "Este Espaço não tem campos personalizados — não há o que associar.",
     "loadFailed": "Não consegui carregar os campos. Tente de novo.",
-    "saveFailed": "Não consegui salvar a associação. Tente de novo."
+    "saveFailed": "Não consegui salvar a associação. Tente de novo.",
+    "noTarget": "— sem campo do mesmo tipo —"
   }
 }
