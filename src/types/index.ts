@@ -68,6 +68,19 @@ export interface Space {
   created_at: string;
 }
 
+/**
+ * De/para dos campos personalizados entre dois Espaços, decidido uma vez
+ * na primeira migração de card e revisável depois.
+ */
+export interface FieldMapping {
+  id: string;
+  source_space_id: string;
+  target_space_id: string;
+  /** `{ id do campo na origem: id do campo no destino }`. Ausente = não leva. */
+  map: Record<string, string>;
+  updated_at: string;
+}
+
 /** Papel de uma Coluna no funil, para o relatório. */
 export type ColumnRole = 'open' | 'won' | 'lost' | 'ignore';
 
@@ -186,6 +199,8 @@ export interface Comment {
   author_id: string | null;
   body: string;
   created_at: string;
+  /** Quando o autor corrigiu o texto. Nulo = nunca editado. */
+  edited_at?: string | null;
   author?: Profile;
 }
 

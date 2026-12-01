@@ -207,3 +207,17 @@ O `AttachmentsEditor` ganhou um `catch` junto: sem ele o erro virava *unhandled 
   - ⚠️ O mesmo bug de `Invalid key` dos anexos existia aqui: a cópia montava o caminho com `a.file_name` cru. Agora passa por `storageSafeName()`.
 - **Ordem dentro do card:** setas ↑↓ no `FieldsManager` → `api.fields.reorderDefs(orderedIds)` regrava `position`. O card lê `fieldDefs` já ordenado por `position`.
 - **Visibilidade vale para os cards que JÁ existem:** `api.fields.setFaceVisibility(defId, show)` grava o `show_on_face_default` **e** atualiza todas as linhas de `item_field_values` daquele campo. Antes só mudava o padrão, e o card que já tinha valor mantinha o próprio `show_on_face` — era isso que fazia a configuração parecer sem efeito nos cards antigos. O botão de olho dentro do card segue valendo como exceção individual.
+
+## De/para de campos entre Espaços (dez/2026)
+Adivinhar o par de campos por nome+tipo funcionava só quando os dois Espaços tinham sido montados com a mesma cabeça — e falhava **calado** quando não ("Valor" × "Valor do contrato").
+
+- **SQL:** `supabase/field-mapping.sql` — tabela `field_mappings (source_space_id, target_space_id, map jsonb)`, única por par. RLS exige `item.edit` **nos dois** Espaços, porque o de/para revela os nomes dos campos de ambos.
+- `FieldMappingDialog.tsx` abre **sozinho na primeira migração** entre dois Espaços, pré-preenchido por `suggestFieldMap()` (a antiga heurística, agora só sugestão). Depois fica guardado, e há um botão no diálogo de migração para rever.
+- Só são oferecidos destinos do **mesmo tipo**; `copyMatchingFieldValues` segue o mapa gravado e, na falta dele, cai na sugestão.
+
+## Comentários: editar e apagar (dez/2026)
+- **SQL:** `supabase/comment-edit.sql` — coluna `comments.edited_at` + política `comments_upd` restrita ao autor. A política de DELETE já existia (autor ou `item.delete`), mas **não havia UI nenhuma** nem método no `api`.
+- Só o autor edita; quem administra apaga mas **não reescreve** fala alheia. Comentário corrigido mostra "editado" ao lado da data.
+
+## ⚠️ Ordenar campos: arrastar, não setas
+As setas ↑↓ que eu tinha feito ficaram ruins — cada clique regravava TODAS as posições e recarregava o Espaço inteiro, então mover um campo várias casas travava. Agora é **arrastar pela alcinha** (`@dnd-kit`, igual às colunas), com a ordem mudando na tela antes de gravar. A alcinha existe porque o painel rola: arrastar pelo cartão inteiro briga com a rolagem.

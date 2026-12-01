@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Trash2, Users, Tag, Calendar, CalendarRange, ListChecks, Paperclip, MessageSquare, CheckSquare, Save, Copy, ExternalLink, ArrowRightLeft, Building2, CheckCircle2, Circle,
+  Trash2, Users, Tag, Calendar, CalendarRange, ListChecks, Paperclip, MessageSquare, CheckSquare, Save, Copy, ExternalLink, ArrowRightLeft, Building2, CheckCircle2, Circle, Settings2,
 } from 'lucide-react';
 import type { Attachment, Board, Column, Comment, FieldType, Item, ItemFieldValue, Space } from '@/types';
 import { api } from '@/lib/api';
@@ -18,6 +18,7 @@ import { CommentsThread } from './CommentsThread';
 import { ChecklistsEditor } from './ChecklistsEditor';
 import { AddToCardMenu, type AddOption } from './AddToCardMenu';
 import { ClientSection } from './ClientSection';
+import { FieldMappingDialog } from './FieldMappingDialog';
 import { ScheduleSection } from './ScheduleSection';
 
 function Section({ id, icon, title, children }: { id?: string; icon: ReactNode; title: string; children: ReactNode }) {
@@ -214,6 +215,19 @@ export function ItemDetail({
       mentionUserIds: mentionIds,
     });
     setComments((prev) => [...prev, c]);
+    onChanged();
+  }
+
+  async function editComment(id: string, body: string) {
+    await api.comments.update(id, body);
+    setComments((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, body, edited_at: new Date().toISOString() } : c)),
+    );
+  }
+
+  async function deleteComment(id: string) {
+    await api.comments.remove(id);
+    setComments((prev) => prev.filter((c) => c.id !== id));
     onChanged();
   }
 
@@ -522,7 +536,11 @@ export function ItemDetail({
               members={members}
               canComment={can('comment.create')}
               locale={locale}
+              currentUserId={user?.id ?? null}
+              canModerate={can('item.delete')}
               onSend={sendComment}
+              onEdit={editComment}
+              onDelete={deleteComment}
             />
           </Section>
         </div>
@@ -577,6 +595,27 @@ function MoveCopyDialog({
   const [keep, setKeep] = useState(keepDefault);
   /** Preenchido ao concluir: segura o diálogo aberto para mostrar o que foi. */
   const [result, setResult] = useState<{ mode: 'copy' | 'move'; fields: number } | null>(null);
+  /** Tela de de/para dos campos — abre sozinha na primeira vez entre dois Espaços. */
+  const [mappingOpen, setMappingOpen] = useState(false);
+  const [mappingChecked, setMappingChecked] = useState(false);
+
+  // Ao escolher o Espaço de destino, verifica se o de/para já existe.
+  useEffect(() => {
+    setMappingChecked(false);
+    if (!spaceId) return;
+    let alive = true;
+    api.fields
+      .mapping(item.space_id, spaceId)
+      .then((m) => {
+        if (!alive) return;
+        setMappingChecked(true);
+        if (!m) setMappingOpen(true); // primeira vez entre estes dois Espaços
+      })
+      .catch(() => alive && setMappingChecked(true));
+    return () => {
+      alive = false;
+    };
+  }, [spaceId, item.space_id]);
 
   useEffect(() => {
     if (!spaceId) {
@@ -707,6 +746,17 @@ function MoveCopyDialog({
             </select>
           </div>
         )}
+        {/* De/para dos campos — decidido uma vez por par de Espaços */}
+        {spaceId && mappingChecked && (
+          <button
+            className="flex w-full items-center gap-2 rounded-lg border border-line/15 px-3 py-2 text-left text-xs text-ink-soft transition hover:border-brand-indigo/40"
+            onClick={() => setMappingOpen(true)}
+          >
+            <Settings2 size={14} className="shrink-0 text-brand-indigo" />
+            <span className="min-w-0 flex-1">{t('mapping.adjust')}</span>
+          </button>
+        )}
+
         {/* O que acontece com o card AQUI — a escolha que mexe no histórico */}
         <fieldset className="rounded-xl border border-line/15 p-3">
           <legend className="label px-1">{t('item.originTitle')}</legend>
@@ -747,6 +797,17 @@ function MoveCopyDialog({
         </div>
         {error && <p className="text-sm text-red-500">{error}</p>}
       </div>
+      )}
+
+      {mappingOpen && spaceId && (
+        <FieldMappingDialog
+          sourceSpaceId={item.space_id}
+          targetSpaceId={spaceId}
+          targetSpaceName={linkedSpaces.find((s) => s.id === spaceId)?.name ?? ''}
+          userId={createdBy}
+          onClose={() => setMappingOpen(false)}
+          onSaved={() => setMappingOpen(false)}
+        />
       )}
     </Modal>
   );

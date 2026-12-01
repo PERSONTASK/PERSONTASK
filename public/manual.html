@@ -347,7 +347,7 @@
             <tr><td><strong>Checklists</strong></td><td>Listas de verificação com percentual — aparecem na face do card.</td></tr>
             <tr><td><strong>Anexos</strong></td><td>PDF, Excel, Word, PowerPoint e imagens. Pode arrastar para dentro do card.</td></tr>
             <tr><td><strong>Campos personalizados</strong></td><td>Campos criados por você: texto, número, data, caixa de seleção ou lista suspensa.</td></tr>
-            <tr><td><strong>Comentários</strong></td><td>Conversa do time. Mencione alguém com <strong>@</strong> e a pessoa recebe e-mail.</td></tr>
+            <tr><td><strong>Comentários</strong></td><td>Conversa do time. Mencione alguém com <strong>@</strong> e a pessoa recebe e-mail. Você pode <strong>corrigir ou apagar</strong> o que escreveu.</td></tr>
             <tr><td><strong>Cliente</strong></td><td>Vincula o card a uma organização e a uma pessoa de contato. Veja a seção 5.</td></tr>
             <tr><td><strong>Cronograma</strong></td><td>Transforma o card num projeto completo. Veja a seção 6.</td></tr>
           </tbody>
@@ -358,10 +358,18 @@
       <p>No topo do card há o botão <strong>Marcar como concluído</strong>. Ele deixa o card verde no semáforo, coloca o selo <strong>Concluído</strong> na face e <strong>silencia o aviso de prazo</strong> — mesmo que a data já tenha passado. Clicar de novo reabre.</p>
       <div class="note tip"><span class="ic">👁️</span><p>O ícone de <strong>olho</strong> ao lado de cada campo personalizado decide se ele aparece <strong>na face do card</strong>, sem precisar abrir. Aqui dentro vale só para este card — para mudar em todos de uma vez, use as Configurações do Espaço.</p></div>
 
+      <h3>Corrigir ou apagar um comentário</h3>
+      <p>Passando o olho no seu próprio comentário, aparecem dois ícones: o <strong>lápis</strong> corrige o texto e a <strong>lixeira</strong> apaga.</p>
+      <ul>
+        <li><strong>Só você edita o que escreveu.</strong> Nem o administrador reescreve a fala de outra pessoa.</li>
+        <li>Comentário corrigido mostra a marca <em>editado</em> ao lado da data — a conversa não muda em silêncio para quem já leu.</li>
+        <li>Quem administra o Espaço <strong>pode apagar</strong> qualquer comentário, para moderar o que for preciso.</li>
+      </ul>
+
       <h3>Ordem e visibilidade dos campos</h3>
       <p>Em <strong>Configurações do Espaço → Campos personalizados</strong> você manda em duas coisas que valem para o Espaço inteiro:</p>
       <ul>
-        <li><strong>A ordem</strong> em que os campos aparecem dentro do card — as setas <strong>↑ ↓</strong> ao lado de cada um.</li>
+        <li><strong>A ordem</strong> em que os campos aparecem dentro do card — arraste pela <strong>alcinha ⣿</strong> à esquerda de cada campo.</li>
         <li><strong>Quais aparecem na face</strong> do card. Marcar ou desmarcar aqui <strong>muda todos os cards na hora</strong>, inclusive os que já existem — não só os próximos.</li>
       </ul>
       <div class="note tip"><span class="ic">🎯</span><p>Precisa de uma exceção? Marque na configuração do Espaço para valer em todos e, no card específico onde não quiser ver aquele campo, clique no olho. A escolha do card vence a do Espaço.</p></div>
@@ -545,7 +553,9 @@
 
       <h3>O que vai junto</h3>
       <p>Título, descrição, checklists, Término, anexos e o cronograma do projeto sempre acompanham o card.</p>
-      <p>Os <strong>campos personalizados</strong> são por Espaço, então o PERSONTASK compara os dois lados: o valor só viaja se existir no destino um campo com o <strong>mesmo nome e o mesmo tipo</strong>. Em lista suspensa, a opção escolhida também precisa existir lá. O que não casa é descartado — e o app te diz quantos campos foram, antes de fechar.</p>
+      <p>Os <strong>campos personalizados</strong> são por Espaço, então o de lá é outro campo. Na <strong>primeira vez</strong> que você migra um card entre dois Espaços, o PERSONTASK abre a tela de <strong>Associação de campos</strong>: você diz para onde vai cada um. A escolha fica guardada e vale para as próximas migrações entre os dois — e dá para revê-la a qualquer momento pelo botão no próprio diálogo de migração.</p>
+      <p>A tela já vem preenchida com uma sugestão: campos de mesmo nome e mesmo tipo são ligados automaticamente. Você ajusta o que não ficou certo e marca como <strong>"não levar"</strong> o que não deve viajar.</p>
+      <div class="note tip"><span class="ic">🔀</span><p>Só aparecem destinos do <strong>mesmo tipo</strong>: uma data não pode ir para um campo de texto. Em lista suspensa, a opção escolhida no card também precisa existir no campo de destino — senão aquele valor não vai, e o app avisa quantos foram no fim.</p></div>
       <div class="note warn"><span class="ic">🏷️</span><p><strong>Não vão junto:</strong> responsáveis, etiquetas e o vínculo de Cliente. São cadastros de cada Espaço e não existem no destino.</p></div>
     </section>
 

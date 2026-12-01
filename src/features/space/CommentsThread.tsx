@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Send } from 'lucide-react';
+import { Send, Pencil, Trash2 } from 'lucide-react';
 import type { Comment, SpaceMember } from '@/types';
 import { Avatar } from '@/components/Avatar';
 import { localeTag } from '@/lib/utils';
@@ -37,17 +37,29 @@ export function CommentsThread({
   members,
   canComment,
   locale,
+  currentUserId,
+  canModerate,
   onSend,
+  onEdit,
+  onDelete,
 }: {
   comments: Comment[];
   members: SpaceMember[];
   canComment: boolean;
   locale: string;
+  /** Quem está olhando — só ele pode corrigir os próprios comentários. */
+  currentUserId: string | null;
+  /** Quem administra pode apagar comentário alheio, mas nunca reescrever. */
+  canModerate: boolean;
   onSend: (body: string, mentionIds: string[]) => Promise<void>;
+  onEdit: (id: string, body: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -105,12 +117,68 @@ export function CommentsThread({
                 id={c.author_id ?? c.id}
                 size={28}
               />
-              <div className="flex-1 rounded-lg border border-line/10 bg-surface-raised px-3 py-2">
-                <p className="text-xs text-ink-faint">
-                  <span className="font-semibold text-ink-soft">{c.author?.name ?? '—'}</span>{' '}
-                  · {new Date(c.created_at).toLocaleString(localeTag(locale), { dateStyle: 'short', timeStyle: 'short' })}
-                </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-sm">{renderBody(c.body)}</p>
+              <div className="min-w-0 flex-1 rounded-lg border border-line/10 bg-surface-raised px-3 py-2">
+                <div className="flex items-start gap-2">
+                  <p className="min-w-0 flex-1 text-xs text-ink-faint">
+                    <span className="font-semibold text-ink-soft">{c.author?.name ?? '—'}</span>{' '}
+                    · {new Date(c.created_at).toLocaleString(localeTag(locale), { dateStyle: 'short', timeStyle: 'short' })}
+                    {c.edited_at && <span className="italic"> · {t('item.commentEdited')}</span>}
+                  </p>
+
+                  {/* Só o autor corrige o que escreveu; quem administra pode apagar. */}
+                  <div className="flex shrink-0 gap-0.5">
+                    {c.author_id === currentUserId && editingId !== c.id && (
+                      <button
+                        className="text-ink-faint transition hover:text-brand-indigo"
+                        title={t('common.edit')}
+                        onClick={() => {
+                          setEditingId(c.id);
+                          setDraft(c.body);
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    )}
+                    {(c.author_id === currentUserId || canModerate) && (
+                      <button
+                        className="text-ink-faint transition hover:text-red-500"
+                        title={t('common.delete')}
+                        onClick={() => confirm(t('item.commentDeleteConfirm')) && onDelete(c.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {editingId === c.id ? (
+                  <div className="mt-1.5 space-y-2">
+                    <textarea
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      rows={3}
+                      className="field w-full resize-none text-sm"
+                      autoFocus
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button className="btn-secondary px-2.5 py-1 text-xs" onClick={() => setEditingId(null)}>
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        className="btn-primary px-2.5 py-1 text-xs"
+                        disabled={!draft.trim() || draft.trim() === c.body}
+                        onClick={async () => {
+                          await onEdit(c.id, draft.trim());
+                          setEditingId(null);
+                        }}
+                      >
+                        {t('common.save')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm">{renderBody(c.body)}</p>
+                )}
               </div>
             </li>
           ))}

@@ -1,11 +1,11 @@
 {
   "common": {
+    "edit": "Editar",
     "appName": "PERSONTASK",
     "tagline": "Tareas y personas, por responsabilidad.",
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
-    "edit": "Editar",
     "create": "Crear",
     "add": "Añadir",
     "remove": "Quitar",
@@ -198,6 +198,8 @@
     "expand": "Expandir"
   },
   "item": {
+    "commentEdited": "editado",
+    "commentDeleteConfirm": "¿Borrar este comentario? No se puede deshacer.",
     "newTitle": "Nuevo Ítem",
     "editTitle": "Editar Ítem",
     "title": "Título",
@@ -268,10 +270,8 @@
     "deleteConfirm": "¿Eliminar el campo \"{{name}}\" de todo el Espacio? Se perderán los valores rellenados.",
     "money": "Moneda",
     "moneyHint": "Muestra el número como dinero, en la moneda del Espacio (ej.: $ 41.150,00).",
-    "moveUp": "Subir en el orden de la tarjeta",
-    "moveDown": "Bajar en el orden de la tarjeta",
     "faceHint": "La visibilidad vale para todas las tarjetas, incluidas las que ya existen.",
-    "orderHint": "Las flechas cambian el orden en que los campos aparecen dentro de la tarjeta."
+    "dragHint": "Arrastra por el asa ⣿ para cambiar el orden en que los campos aparecen en la tarjeta."
   },
   "checklist": {
     "section": "Listas",
@@ -614,5 +614,18 @@
     "title": "Nueva versión disponible",
     "hint": "Recarga para usar la versión más reciente.",
     "action": "Actualizar"
+  },
+  "mapping": {
+    "title": "Asociación de campos",
+    "intro": "Indica a dónde va cada campo cuando una tarjeta migre a este Espacio. La elección queda guardada y vale para las próximas migraciones entre los dos.",
+    "adjust": "Ajustar la asociación de campos de este destino",
+    "skip": "— no llevar —",
+    "suggest": "Sugerir por nombre",
+    "linkedCount": "{{count}} de {{total}} campo asociado",
+    "linkedCount_other": "{{count}} de {{total}} campos asociados",
+    "note": "Solo se ofrecen destinos del mismo tipo. En listas desplegables, la opción elegida en la tarjeta también debe existir en el campo de destino, si no el valor no viaja.",
+    "noSourceFields": "Este Espacio no tiene campos personalizados — no hay nada que asociar.",
+    "loadFailed": "No pude cargar los campos. Inténtalo de nuevo.",
+    "saveFailed": "No pude guardar la asociación. Inténtalo de nuevo."
   }
 }

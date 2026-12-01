@@ -1,11 +1,11 @@
 {
   "common": {
+    "edit": "Edit",
     "appName": "PERSONTASK",
     "tagline": "Tasks and people, by responsibility.",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
-    "edit": "Edit",
     "create": "Create",
     "add": "Add",
     "remove": "Remove",
@@ -198,6 +198,8 @@
     "expand": "Expand"
   },
   "item": {
+    "commentEdited": "edited",
+    "commentDeleteConfirm": "Delete this comment? This cannot be undone.",
     "newTitle": "New Item",
     "editTitle": "Edit Item",
     "title": "Title",
@@ -268,10 +270,8 @@
     "deleteConfirm": "Delete the field \"{{name}}\" from the whole Space? Filled values will be lost.",
     "money": "Money",
     "moneyHint": "Shows the number as money, in the Space currency (e.g. $41,150.00).",
-    "moveUp": "Move up in the card",
-    "moveDown": "Move down in the card",
     "faceHint": "Visibility applies to every card, including the ones that already exist.",
-    "orderHint": "The arrows change the order the fields appear in inside the card."
+    "dragHint": "Drag by the ⣿ handle to change the order the fields appear in the card."
   },
   "checklist": {
     "section": "Checklists",
@@ -614,5 +614,18 @@
     "title": "New version available",
     "hint": "Reload to use the most recent version.",
     "action": "Update"
+  },
+  "mapping": {
+    "title": "Field mapping",
+    "intro": "Say where each field goes when a card migrates to this Space. The choice is saved and applies to the next migrations between the two.",
+    "adjust": "Adjust the field mapping for this destination",
+    "skip": "— do not carry —",
+    "suggest": "Suggest by name",
+    "linkedCount": "{{count}} of {{total}} field mapped",
+    "linkedCount_other": "{{count}} of {{total}} fields mapped",
+    "note": "Only destinations of the same type are offered. For dropdowns, the option chosen on the card must also exist in the destination field, otherwise the value will not travel.",
+    "noSourceFields": "This Space has no custom fields — nothing to map.",
+    "loadFailed": "Could not load the fields. Please try again.",
+    "saveFailed": "Could not save the mapping. Please try again."
   }
 }

@@ -13,6 +13,7 @@ import type {
   Label,
   Organization,
   Permission,
+  FieldMapping,
   Profile,
   ReportConfig,
   Resource,
@@ -130,14 +131,38 @@ function buildTemplateSchedule(
  * interligou os Espaços — membros comuns nem enxergam o outro Espaço).
  */
 /**
- * Leva os valores dos campos personalizados de um Espaço para outro.
+ * Sugere o de/para de campos entre dois Espaços, casando por **nome
+ * (ignorando maiúsculas e espaços nas pontas) + tipo**.
  *
- * Campos pertencem ao Espaço, então o do destino é outro registro. Só
- * viaja o valor cujo campo **existe nos dois com o mesmo nome e o mesmo
- * tipo** — comparando o nome sem diferenciar maiúsculas nem espaços nas
- * pontas. Em lista suspensa, a opção escolhida também precisa existir no
- * destino: senão o card chegaria exibindo um valor que o campo de lá não
- * oferece. O que não casa é simplesmente descartado.
+ * É só um ponto de partida: quem decide é a pessoa, na tela de
+ * associação. Serve para a primeira migração entre dois Espaços já vir
+ * quase pronta quando ambos foram montados com a mesma cabeça.
+ */
+export function suggestFieldMap(
+  source: CustomFieldDef[],
+  target: CustomFieldDef[],
+): Record<string, string> {
+  const key = (d: CustomFieldDef) => `${d.name.trim().toLowerCase()}|${d.type}`;
+  const byKey = new Map(target.map((d) => [key(d), d.id]));
+  const out: Record<string, string> = {};
+  for (const d of source) {
+    const hit = byKey.get(key(d));
+    if (hit) out[d.id] = hit;
+  }
+  return out;
+}
+
+/**
+ * Leva os valores dos campos personalizados de um Espaço para outro,
+ * seguindo o **de/para combinado** entre os dois (`field_mappings`).
+ *
+ * Campo fora do mapa não viaja. Em lista suspensa, a opção escolhida
+ * também precisa existir no destino: senão o card chegaria exibindo um
+ * valor que o campo de lá não oferece.
+ *
+ * Sem mapa gravado, cai na sugestão automática por nome e tipo — é o que
+ * acontece quando a migração parte de algum lugar que não passou pela
+ * tela de associação.
  *
  * Devolve quantos valores foram levados, para a tela poder informar.
  */
@@ -149,27 +174,36 @@ async function copyMatchingFieldValues(input: {
 }): Promise<number> {
   if (input.sourceSpaceId === input.targetSpaceId) return 0; // mesmo Espaço: nada a traduzir
 
-  const [srcDefs, dstDefs, values] = await Promise.all([
+  const [srcDefs, dstDefs, values, saved] = await Promise.all([
     supabase.from('custom_field_defs').select('id, name, type').eq('space_id', input.sourceSpaceId),
     supabase.from('custom_field_defs').select('id, name, type, config').eq('space_id', input.targetSpaceId),
     supabase
       .from('item_field_values')
       .select('field_def_id, value, show_on_face')
       .eq('item_id', input.sourceItemId),
+    supabase
+      .from('field_mappings')
+      .select('map')
+      .eq('source_space_id', input.sourceSpaceId)
+      .eq('target_space_id', input.targetSpaceId)
+      .maybeSingle(),
   ]);
 
   const rows = values.data ?? [];
-  if (!rows.length || !(dstDefs.data ?? []).length) return 0;
+  const targets = (dstDefs.data ?? []) as any[];
+  if (!rows.length || !targets.length) return 0;
 
-  const key = (name: string, type: string) => `${name.trim().toLowerCase()}|${type}`;
-  const sourceById = new Map((srcDefs.data ?? []).map((d: any) => [d.id, d]));
-  const targetByKey = new Map((dstDefs.data ?? []).map((d: any) => [key(d.name, d.type), d]));
+  const map: Record<string, string> =
+    (saved.data as any)?.map ??
+    suggestFieldMap((srcDefs.data ?? []) as CustomFieldDef[], targets as CustomFieldDef[]);
+
+  const targetById = new Map(targets.map((d) => [d.id, d]));
 
   const toInsert = rows.flatMap((v: any) => {
-    const from = sourceById.get(v.field_def_id);
-    if (!from) return [];
-    const to: any = targetByKey.get(key(from.name, from.type));
-    if (!to) return []; // nome ou tipo diferente, ou campo inexistente
+    const targetId = map[v.field_def_id];
+    if (!targetId) return []; // fora do de/para: não leva
+    const to: any = targetById.get(targetId);
+    if (!to) return []; // campo do destino foi apagado desde a associação
     if (to.type === 'select' && v.value !== null && v.value !== '') {
       const options: string[] = to.config?.options ?? [];
       if (!options.includes(String(v.value))) return []; // opção não existe no destino
@@ -867,6 +901,36 @@ export const api = {
         .eq('field_def_id', defId);
       if (vals.error) throw vals.error;
     },
+    /** De/para já combinado entre dois Espaços, ou `null` se é a primeira vez. */
+    async mapping(sourceSpaceId: string, targetSpaceId: string): Promise<FieldMapping | null> {
+      const { data, error } = await supabase
+        .from('field_mappings')
+        .select('*')
+        .eq('source_space_id', sourceSpaceId)
+        .eq('target_space_id', targetSpaceId)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as FieldMapping) ?? null;
+    },
+    /** Grava (ou regrava) o de/para daquele par de Espaços. */
+    async saveMapping(input: {
+      sourceSpaceId: string;
+      targetSpaceId: string;
+      map: Record<string, string>;
+      userId: string;
+    }): Promise<void> {
+      const { error } = await supabase.from('field_mappings').upsert(
+        {
+          source_space_id: input.sourceSpaceId,
+          target_space_id: input.targetSpaceId,
+          map: input.map,
+          created_by: input.userId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'source_space_id,target_space_id' },
+      );
+      if (error) throw error;
+    },
     async removeDef(id: string): Promise<void> {
       const { error } = await supabase.from('custom_field_defs').delete().eq('id', id);
       if (error) throw error;
@@ -990,6 +1054,23 @@ export const api = {
           .catch(() => void 0);
       }
       return comment;
+    },
+    /**
+     * Corrige o próprio comentário. O RLS só deixa o autor passar, e
+     * `edited_at` deixa a correção visível — a conversa não muda em
+     * silêncio para quem já leu.
+     */
+    async update(id: string, body: string): Promise<void> {
+      const { error } = await supabase
+        .from('comments')
+        .update({ body, edited_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    /** Autor apaga o seu; quem tem `item.delete` apaga qualquer um. */
+    async remove(id: string): Promise<void> {
+      const { error } = await supabase.from('comments').delete().eq('id', id);
+      if (error) throw error;
     },
   },
 
