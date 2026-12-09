@@ -1060,12 +1060,30 @@ export const api = {
      * `edited_at` deixa a correção visível — a conversa não muda em
      * silêncio para quem já leu.
      */
-    async update(id: string, body: string): Promise<void> {
+    async update(id: string, body: string, mentionUserIds: string[] = []): Promise<void> {
       const { error } = await supabase
         .from('comments')
         .update({ body, edited_at: new Date().toISOString() })
         .eq('id', id);
       if (error) throw error;
+      if (!mentionUserIds.length) return;
+      // Quem ja estava mencionado nao e avisado de novo: a chave primaria de
+      // comment_mentions e (comment_id, mentioned_user_id), entao linha repetida
+      // seria erro, e e-mail repetido seria spam de quem ja soube.
+      const { data: existentes } = await supabase
+        .from('comment_mentions')
+        .select('mentioned_user_id')
+        .eq('comment_id', id);
+      const antigos = new Set((existentes ?? []).map((r) => r.mentioned_user_id as string));
+      const novos = mentionUserIds.filter((uid) => !antigos.has(uid));
+      if (!novos.length) return;
+      const ins = await supabase
+        .from('comment_mentions')
+        .insert(novos.map((uid) => ({ comment_id: id, mentioned_user_id: uid })));
+      if (ins.error) return;
+      supabase.functions
+        .invoke('notify-mention', { body: { commentId: id, userIds: novos } })
+        .catch(() => void 0);
     },
     /** Autor apaga o seu; quem tem `item.delete` apaga qualquer um. */
     async remove(id: string): Promise<void> {

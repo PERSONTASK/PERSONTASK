@@ -1,5 +1,8 @@
 // Gatilho 3/3 — Menção (@usuário) em comentário.
-// Invocada pelo app em api.comments.create. Body: { commentId }
+// Invocada pelo app em api.comments.create e .update.
+// Body: { commentId, userIds? } -- userIds recorta os destinatarios (edicao
+// de comentario avisa so quem acabou de ser mencionado). Sem userIds,
+// avisa todos os mencionados, como sempre fez.
 import { adminClient, corsHeaders, layout, sendEmail, tr, APP_URL } from '../_shared/email.ts';
 
 const json = (b: unknown, s = 200) =>
@@ -8,7 +11,7 @@ const json = (b: unknown, s = 200) =>
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
-    const { commentId } = await req.json();
+    const { commentId, userIds } = await req.json();
     if (!commentId) return json({ error: 'commentId required' }, 400);
 
     const sb = adminClient();
@@ -23,7 +26,10 @@ Deno.serve(async (req) => {
       sb.from('profiles').select('name').eq('id', c.author_id).single(),
       sb.from('comment_mentions').select('mentioned_user_id').eq('comment_id', commentId),
     ]);
-    const ids = (mrows ?? []).map((r) => r.mentioned_user_id).filter((id) => id !== c.author_id);
+    let ids = (mrows ?? []).map((r) => r.mentioned_user_id).filter((id) => id !== c.author_id);
+    // O recorte so pode DIMINUIR a lista que ja esta na tabela: ninguem
+    // de fora recebe e-mail por causa deste parametro.
+    if (Array.isArray(userIds) && userIds.length) ids = ids.filter((id: string) => userIds.includes(id));
     if (ids.length === 0) return json({ ok: true, sent: 0 });
 
     const { data: profiles } = await sb

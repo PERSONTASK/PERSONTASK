@@ -218,8 +218,8 @@ export function ItemDetail({
     onChanged();
   }
 
-  async function editComment(id: string, body: string) {
-    await api.comments.update(id, body);
+  async function editComment(id: string, body: string, mentionIds: string[]) {
+    await api.comments.update(id, body, mentionIds);
     setComments((prev) =>
       prev.map((c) => (c.id === id ? { ...c, body, edited_at: new Date().toISOString() } : c)),
     );

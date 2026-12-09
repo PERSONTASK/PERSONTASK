@@ -32,6 +32,107 @@ function renderBody(body: string): ReactNode[] {
   return parts;
 }
 
+/** @handles escritos no texto -> ids dos membros mencionados. */
+function mentionIdsOf(text: string, members: SpaceMember[]): string[] {
+  const tokens = (text.match(/@([\w.\-+]+)/g) ?? []).map((x) => x.slice(1).toLowerCase());
+  const ids = members
+    .filter(
+      (m) =>
+        tokens.includes(handleOf(m)) ||
+        tokens.includes((m.profile?.name ?? '').split(/\s+/)[0].toLowerCase()),
+    )
+    .map((m) => m.user_id);
+  return Array.from(new Set(ids));
+}
+
+/**
+ * Textarea com sugestao de @mencao. Existe como componente porque a
+ * mesma caixa serve para escrever e para corrigir: antes a mencao estava
+ * grudada no campo de escrever, e quem editava nao conseguia marcar
+ * ninguem -- tinha de apagar o comentario e escrever outro.
+ */
+function MentionBox({
+  value,
+  onChange,
+  members,
+  rows,
+  className,
+  placeholder,
+  autoFocus,
+  above,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  members: SpaceMember[];
+  rows: number;
+  className?: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+  /** Lista acima da caixa (campo de escrever, que fica no pe da conversa). */
+  above?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [query, setQuery] = useState<string | null>(null);
+
+  const suggestions = useMemo(() => {
+    if (query == null) return [];
+    const q = query.toLowerCase();
+    return members
+      .filter((m) => m.profile && (m.profile.name.toLowerCase().includes(q) || handleOf(m).includes(q)))
+      .slice(0, 5);
+  }, [query, members]);
+
+  function handle(v: string) {
+    onChange(v);
+    const caret = ref.current?.selectionStart ?? v.length;
+    const m = v.slice(0, caret).match(/@([\w.\-+]*)$/);
+    setQuery(m ? m[1] : null);
+  }
+
+  function pick(m: SpaceMember) {
+    const caret = ref.current?.selectionStart ?? value.length;
+    const before = value.slice(0, caret).replace(/@([\w.\-+]*)$/, `@${handleOf(m)} `);
+    onChange(before + value.slice(caret));
+    setQuery(null);
+    ref.current?.focus();
+  }
+
+  return (
+    <div className="relative flex-1">
+      <textarea
+        ref={ref}
+        value={value}
+        onChange={(e) => handle(e.target.value)}
+        rows={rows}
+        className={className}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+      />
+      {suggestions.length > 0 && (
+        <div
+          className={`absolute left-0 z-30 w-64 overflow-hidden rounded-lg border border-line/10 bg-surface-overlay shadow-lift ${
+            above ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
+        >
+          {suggestions.map((m) => (
+            <button
+              key={m.user_id}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(m)}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-line/5"
+            >
+              <Avatar name={m.profile!.name} src={m.profile?.avatar_url} id={m.user_id} size={22} />
+              <span className="font-medium">{m.profile!.name}</span>
+              <span className="text-xs text-ink-faint">@{handleOf(m)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CommentsThread({
   comments,
   members,
@@ -52,7 +153,7 @@ export function CommentsThread({
   /** Quem administra pode apagar comentário alheio, mas nunca reescrever. */
   canModerate: boolean;
   onSend: (body: string, mentionIds: string[]) => Promise<void>;
-  onEdit: (id: string, body: string) => Promise<void>;
+  onEdit: (id: string, body: string, mentionIds: string[]) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -60,45 +161,13 @@ export function CommentsThread({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const ref = useRef<HTMLTextAreaElement>(null);
-
-  const suggestions = useMemo(() => {
-    if (mentionQuery == null) return [];
-    const q = mentionQuery.toLowerCase();
-    return members
-      .filter((m) => m.profile && (m.profile.name.toLowerCase().includes(q) || handleOf(m).includes(q)))
-      .slice(0, 5);
-  }, [mentionQuery, members]);
-
-  function onChange(v: string) {
-    setBody(v);
-    const caret = ref.current?.selectionStart ?? v.length;
-    const before = v.slice(0, caret);
-    const m = before.match(/@([\w.\-+]*)$/);
-    setMentionQuery(m ? m[1] : null);
-  }
-
-  function pick(m: SpaceMember) {
-    const caret = ref.current?.selectionStart ?? body.length;
-    const before = body.slice(0, caret).replace(/@([\w.\-+]*)$/, `@${handleOf(m)} `);
-    const next = before + body.slice(caret);
-    setBody(next);
-    setMentionQuery(null);
-    ref.current?.focus();
-  }
 
   async function send() {
     const text = body.trim();
     if (!text) return;
-    // Resolve @handles → member ids
-    const tokens = (text.match(/@([\w.\-+]+)/g) ?? []).map((x) => x.slice(1).toLowerCase());
-    const ids = members
-      .filter((m) => tokens.includes(handleOf(m)) || tokens.includes((m.profile?.name ?? '').split(/\s+/)[0].toLowerCase()))
-      .map((m) => m.user_id);
     setBusy(true);
     try {
-      await onSend(text, Array.from(new Set(ids)));
+      await onSend(text, mentionIdsOf(text, members));
       setBody('');
     } finally {
       setBusy(false);
@@ -153,12 +222,13 @@ export function CommentsThread({
 
                 {editingId === c.id ? (
                   <div className="mt-1.5 space-y-2">
-                    <textarea
+                    <MentionBox
                       value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
+                      onChange={setDraft}
+                      members={members}
                       rows={3}
-                      className="field w-full resize-none text-sm"
                       autoFocus
+                      className="field w-full resize-none text-sm"
                     />
                     <div className="flex justify-end gap-2">
                       <button className="btn-secondary px-2.5 py-1 text-xs" onClick={() => setEditingId(null)}>
@@ -168,7 +238,8 @@ export function CommentsThread({
                         className="btn-primary px-2.5 py-1 text-xs"
                         disabled={!draft.trim() || draft.trim() === c.body}
                         onClick={async () => {
-                          await onEdit(c.id, draft.trim());
+                          const text = draft.trim();
+                          await onEdit(c.id, text, mentionIdsOf(text, members));
                           setEditingId(null);
                         }}
                       >
@@ -188,33 +259,19 @@ export function CommentsThread({
       {canComment && (
         <div className="relative">
           <div className="flex items-end gap-2">
-            <textarea
-              ref={ref}
+            <MentionBox
               value={body}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={setBody}
+              members={members}
               placeholder={t('item.writeComment')}
               rows={2}
-              className="field min-h-[56px] flex-1 resize-none"
+              above
+              className="field min-h-[56px] w-full resize-none"
             />
             <button className="btn-primary h-10 w-10 rounded-lg p-0" onClick={send} disabled={busy || !body.trim()}>
               <Send size={16} />
             </button>
           </div>
-          {suggestions.length > 0 && (
-            <div className="absolute bottom-14 left-0 z-30 w-64 overflow-hidden rounded-lg border border-line/10 bg-surface-overlay shadow-lift">
-              {suggestions.map((m) => (
-                <button
-                  key={m.user_id}
-                  onClick={() => pick(m)}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-line/5"
-                >
-                  <Avatar name={m.profile!.name} src={m.profile?.avatar_url} id={m.user_id} size={22} />
-                  <span className="font-medium">{m.profile!.name}</span>
-                  <span className="text-xs text-ink-faint">@{handleOf(m)}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>
