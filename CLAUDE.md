@@ -252,6 +252,13 @@ Número também não distingue `.1` de `.10` e exibe `29102026` como `29.102.026
 
 **Menção retirada não some.** Se o autor apagar o `@joao` do texto, a linha em `comment_mentions` fica: não há política de DELETE nessa tabela, e o aviso já foi dado — desfazer o passado seria mentira. Só o destaque no texto desaparece.
 
+## ⚠️ Deploy de Edge Function: "Docker is not running" não é o problema
+O `npx supabase functions deploy` imprime **`WARNING: Docker is not running`** e segue em frente — do CLI 2.x em diante ele sobe os arquivos (`Uploading asset …`) e o bundle é feito no servidor. Instalar Docker não resolve nada.
+
+O que atrapalha é o **`failed to deploy function: TransportError`** logo depois do upload: é falha de rede na chamada a `https://api.supabase.com/v1/projects/<ref>/functions/deploy`, e costuma ser **transitório** — rodar o mesmo comando de novo resolveu (09/12/2026). Antes de procurar culpado, repita o comando; com `--debug` dá para ver a resposta da API, e o sucesso aparece como `{"message":"Deployed Functions."}`.
+
+O `NotFound: FileSystem.readFile (C:UsersUser.supabaseprofile)` que aparece no topo com `--debug` também é inofensivo: o CLI não acha o arquivo de perfil e cai no token de acesso, que é o que vale.
+
 ## ⚠️ Ordenar campos: arrastar, não setas
 As setas ↑↓ que eu tinha feito ficaram ruins — cada clique regravava TODAS as posições e recarregava o Espaço inteiro, então mover um campo várias casas travava. Agora é **arrastar pela alcinha** (`@dnd-kit`, igual às colunas), com a ordem mudando na tela antes de gravar. A alcinha existe porque o painel rola: arrastar pelo cartão inteiro briga com a rolagem.
 
