@@ -629,5 +629,33 @@
     "loadFailed": "Não consegui carregar os campos. Tente de novo.",
     "saveFailed": "Não consegui salvar a associação. Tente de novo.",
     "noTarget": "— sem campo do mesmo tipo —"
+  },
+  "inbound": {
+    "section": "E-mail do card",
+    "hint": "Coloque este endereço em cópia (CC) nos e-mails com o cliente: cada mensagem vira comentário aqui e os anexos vão para Anexos. Em cópia oculta (CCO), só entra o que você mandar — a resposta do cliente não.",
+    "copy": "Copiar endereço",
+    "copied": "Copiado!",
+    "regenerate": "Gerar novo endereço",
+    "regenerateConfirm": "O endereço atual vai parar de funcionar: e-mails mandados para ele não entram mais neste card. Gerar um novo?",
+    "regenerateFailed": "Não consegui gerar o novo endereço. Tente de novo.",
+    "viaEmail": "por e-mail",
+    "noText": "(e-mail sem texto)",
+    "showMore": "Mostrar tudo",
+    "showLess": "Mostrar menos",
+    "heldTitle_one": "1 e-mail esperando sua decisão",
+    "heldTitle_other": "{{count}} e-mails esperando sua decisão",
+    "reasonUnknown": "Quem mandou não é membro nem contato cadastrado deste Espaço.",
+    "reasonUnverified": "Não deu para confirmar que este e-mail veio mesmo de {{email}}: o domínio de quem mandou não comprovou o envio. Aceite só se reconhecer a mensagem.",
+    "addContact": "Cadastrar {{email}} como contato — os próximos e-mails dele entram direto",
+    "approve": "Aceitar",
+    "reject": "Recusar",
+    "attachments_one": "1 anexo",
+    "attachments_other": "{{count}} anexos",
+    "expiresIn_one": "expira em 1 dia",
+    "expiresIn_other": "expira em {{count}} dias",
+    "expiresToday": "expira hoje",
+    "expired": "Esse e-mail passou de 30 dias e o provedor já o apagou — não dá mais para trazê-lo.",
+    "decideFailed": "Não consegui concluir. Tente de novo em instantes.",
+    "reasonNoPermission": "Quem mandou é membro do Espaço, mas o perfil de acesso dele não permite comentar."
   }
 }

@@ -46,3 +46,12 @@ verify_jwt = false
 
 [functions.send-invite]
 verify_jwt = false
+
+# E-mail no card. inbound-email é chamada pelo Resend (sem login no
+# Supabase): a porta é a assinatura do webhook, conferida dentro dela.
+# inbound-decide confere o login de quem chamou por conta própria.
+[functions.inbound-email]
+verify_jwt = false
+
+[functions.inbound-decide]
+verify_jwt = false

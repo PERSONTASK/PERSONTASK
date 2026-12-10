@@ -629,5 +629,33 @@
     "loadFailed": "Could not load the fields. Please try again.",
     "saveFailed": "Could not save the mapping. Please try again.",
     "noTarget": "— no field of the same type —"
+  },
+  "inbound": {
+    "section": "Card email",
+    "hint": "Put this address in CC on emails with the client: each message becomes a comment here and attachments go to Attachments. In BCC, only what you send gets in — the client's reply does not.",
+    "copy": "Copy address",
+    "copied": "Copied!",
+    "regenerate": "Generate new address",
+    "regenerateConfirm": "The current address will stop working: emails sent to it will no longer reach this card. Generate a new one?",
+    "regenerateFailed": "Couldn't generate the new address. Please try again.",
+    "viaEmail": "by email",
+    "noText": "(email with no text)",
+    "showMore": "Show all",
+    "showLess": "Show less",
+    "heldTitle_one": "1 email awaiting your decision",
+    "heldTitle_other": "{{count}} emails awaiting your decision",
+    "reasonUnknown": "The sender is not a member or a registered contact of this Space.",
+    "reasonUnverified": "We couldn't confirm this email really came from {{email}}: the sender's domain did not authenticate it. Accept only if you recognize the message.",
+    "addContact": "Add {{email}} as a contact — their next emails go straight in",
+    "approve": "Accept",
+    "reject": "Decline",
+    "attachments_one": "1 attachment",
+    "attachments_other": "{{count}} attachments",
+    "expiresIn_one": "expires in 1 day",
+    "expiresIn_other": "expires in {{count}} days",
+    "expiresToday": "expires today",
+    "expired": "This email is older than 30 days and the provider has deleted it — it can no longer be brought in.",
+    "decideFailed": "Couldn't finish. Please try again shortly.",
+    "reasonNoPermission": "The sender is a member of this Space, but their access profile doesn't allow commenting."
   }
 }

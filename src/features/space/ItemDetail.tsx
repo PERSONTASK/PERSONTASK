@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Trash2, Users, Tag, Calendar, CalendarRange, ListChecks, Paperclip, MessageSquare, CheckSquare, Save, Copy, ExternalLink, ArrowRightLeft, Building2, CheckCircle2, Circle, Settings2,
+  Trash2, Users, Tag, Calendar, CalendarRange, ListChecks, Paperclip, MessageSquare, CheckSquare, Save, Copy, ExternalLink, ArrowRightLeft, Building2, CheckCircle2, Circle, Settings2, Mail,
 } from 'lucide-react';
 import type { Attachment, Board, Column, Comment, FieldType, Item, ItemFieldValue, Space } from '@/types';
 import { api } from '@/lib/api';
@@ -20,6 +20,7 @@ import { AddToCardMenu, type AddOption } from './AddToCardMenu';
 import { ClientSection } from './ClientSection';
 import { FieldMappingDialog } from './FieldMappingDialog';
 import { ScheduleSection } from './ScheduleSection';
+import { CardEmailBox } from './CardEmailBox';
 
 function Section({ id, icon, title, children }: { id?: string; icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -228,6 +229,15 @@ export function ItemDetail({
   async function deleteComment(id: string) {
     await api.comments.remove(id);
     setComments((prev) => prev.filter((c) => c.id !== id));
+    onChanged();
+  }
+
+  /** Um e-mail aceito na fila virou comentário e anexos: relê os dois. */
+  async function reloadThread() {
+    if (!item) return;
+    const [atts, cmts] = await Promise.all([api.attachments.list(item.id), api.comments.list(item.id)]);
+    setAttachments(atts);
+    setComments(cmts);
     onChanged();
   }
 
@@ -525,6 +535,19 @@ export function ItemDetail({
                 canEdit={canEdit}
                 onUpload={uploadFiles}
                 onRemove={removeAttachment}
+              />
+            </Section>
+          )}
+
+          {/* E-mail do card: só aparece depois do SQL email-inbound.sql (coluna mail_token). */}
+          {item?.mail_token && (
+            <Section id="sec-email" icon={<Mail size={13} />} title={t('inbound.section')}>
+              <CardEmailBox
+                item={item}
+                canEdit={canEdit}
+                locale={locale}
+                onTokenChange={(token) => setItem((prev) => (prev ? { ...prev, mail_token: token } : prev))}
+                onDelivered={reloadThread}
               />
             </Section>
           )}

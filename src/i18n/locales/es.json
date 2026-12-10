@@ -629,5 +629,33 @@
     "loadFailed": "No pude cargar los campos. Inténtalo de nuevo.",
     "saveFailed": "No pude guardar la asociación. Inténtalo de nuevo.",
     "noTarget": "— sin campo del mismo tipo —"
+  },
+  "inbound": {
+    "section": "Correo de la tarjeta",
+    "hint": "Pon esta dirección en copia (CC) en los correos con el cliente: cada mensaje se convierte en comentario aquí y los adjuntos van a Adjuntos. En copia oculta (CCO), solo entra lo que tú envías — la respuesta del cliente no.",
+    "copy": "Copiar dirección",
+    "copied": "¡Copiado!",
+    "regenerate": "Generar nueva dirección",
+    "regenerateConfirm": "La dirección actual dejará de funcionar: los correos enviados a ella ya no llegarán a esta tarjeta. ¿Generar una nueva?",
+    "regenerateFailed": "No pude generar la nueva dirección. Inténtalo de nuevo.",
+    "viaEmail": "por correo",
+    "noText": "(correo sin texto)",
+    "showMore": "Mostrar todo",
+    "showLess": "Mostrar menos",
+    "heldTitle_one": "1 correo esperando tu decisión",
+    "heldTitle_other": "{{count}} correos esperando tu decisión",
+    "reasonUnknown": "Quien lo envió no es miembro ni contacto registrado de este Espacio.",
+    "reasonUnverified": "No se pudo confirmar que este correo vino realmente de {{email}}: el dominio del remitente no comprobó el envío. Acéptalo solo si reconoces el mensaje.",
+    "addContact": "Registrar {{email}} como contacto — sus próximos correos entran directo",
+    "approve": "Aceptar",
+    "reject": "Rechazar",
+    "attachments_one": "1 adjunto",
+    "attachments_other": "{{count}} adjuntos",
+    "expiresIn_one": "vence en 1 día",
+    "expiresIn_other": "vence en {{count}} días",
+    "expiresToday": "vence hoy",
+    "expired": "Este correo tiene más de 30 días y el proveedor ya lo borró — ya no se puede traer.",
+    "decideFailed": "No pude terminar. Inténtalo de nuevo en unos instantes.",
+    "reasonNoPermission": "Quien lo envió es miembro del Espacio, pero su perfil de acceso no permite comentar."
   }
 }

@@ -1,9 +1,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Send, Pencil, Trash2 } from 'lucide-react';
+import { Send, Pencil, Trash2, Mail } from 'lucide-react';
 import type { Comment, SpaceMember } from '@/types';
 import { Avatar } from '@/components/Avatar';
 import { localeTag } from '@/lib/utils';
+import { splitSender } from '@/lib/inbound';
+
+/** E-mail comprido aparece recolhido: uma resposta longa não engole a conversa. */
+const EMAIL_FOLD_CHARS = 700;
 
 /** @handle of a member: e-mail local part, else first name (lowercased). */
 function handleOf(m: SpaceMember): string {
@@ -161,6 +165,7 @@ export function CommentsThread({
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
 
   async function send() {
     const text = body.trim();
@@ -178,18 +183,33 @@ export function CommentsThread({
     <div className="space-y-3">
       {comments.length > 0 && (
         <ul className="space-y-2.5">
-          {comments.map((c) => (
+          {comments.map((c) => {
+            // Comentário que chegou pelo endereço do card. Contato de fora
+            // não tem `author`: o nome vem do próprio e-mail.
+            const viaEmail = c.source === 'email';
+            const sender = viaEmail ? splitSender(c.external_from) : null;
+            const who = c.author?.name ?? sender?.name ?? sender?.address ?? '—';
+            const folded = viaEmail && c.body.length > EMAIL_FOLD_CHARS && !unfolded.has(c.id);
+            return (
             <li key={c.id} className="flex gap-2.5">
               <Avatar
-                name={c.author?.name ?? '?'}
+                name={c.author?.name ?? sender?.name ?? sender?.address ?? '?'}
                 src={c.author?.avatar_url}
-                id={c.author_id ?? c.id}
+                id={c.author_id ?? sender?.address ?? c.id}
                 size={28}
               />
               <div className="min-w-0 flex-1 rounded-lg border border-line/10 bg-surface-raised px-3 py-2">
                 <div className="flex items-start gap-2">
                   <p className="min-w-0 flex-1 text-xs text-ink-faint">
-                    <span className="font-semibold text-ink-soft">{c.author?.name ?? '—'}</span>{' '}
+                    <span className="font-semibold text-ink-soft" title={sender?.address || undefined}>{who}</span>{' '}
+                    {viaEmail && (
+                      <span
+                        className="mr-0.5 inline-flex items-center gap-0.5 rounded bg-brand-indigo/10 px-1 py-px align-middle text-[10px] font-semibold text-brand-indigo"
+                        title={sender?.address || undefined}
+                      >
+                        <Mail size={10} /> {t('inbound.viaEmail')}
+                      </span>
+                    )}
                     · {new Date(c.created_at).toLocaleString(localeTag(locale), { dateStyle: 'short', timeStyle: 'short' })}
                     {c.edited_at && <span className="italic"> · {t('item.commentEdited')}</span>}
                   </p>
@@ -248,11 +268,38 @@ export function CommentsThread({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-0.5 whitespace-pre-wrap text-sm">{renderBody(c.body)}</p>
+                  <>
+                    {viaEmail && c.email_subject && (
+                      <p className="mt-0.5 text-xs font-semibold text-ink-soft">{c.email_subject}</p>
+                    )}
+                    <p className="mt-0.5 whitespace-pre-wrap text-sm">
+                      {c.body ? (
+                        renderBody(folded ? `${c.body.slice(0, EMAIL_FOLD_CHARS).trimEnd()}…` : c.body)
+                      ) : viaEmail ? (
+                        <span className="italic text-ink-faint">{t('inbound.noText')}</span>
+                      ) : null}
+                    </p>
+                    {viaEmail && c.body.length > EMAIL_FOLD_CHARS && (
+                      <button
+                        className="mt-1 text-xs font-medium text-brand-indigo hover:underline"
+                        onClick={() =>
+                          setUnfolded((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(c.id)) next.delete(c.id);
+                            else next.add(c.id);
+                            return next;
+                          })
+                        }
+                      >
+                        {folded ? t('inbound.showMore') : t('inbound.showLess')}
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

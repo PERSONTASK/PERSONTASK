@@ -202,6 +202,32 @@ export interface Comment {
   /** Quando o autor corrigiu o texto. Nulo = nunca editado. */
   edited_at?: string | null;
   author?: Profile;
+  /** 'email' = chegou pelo endereço do card (só a Edge Function grava assim). */
+  source?: 'app' | 'email';
+  /** Quem mandou o e-mail, como "Nome <email>". Contato não tem `author`. */
+  external_from?: string | null;
+  email_subject?: string | null;
+}
+
+/**
+ * E-mail recebido no endereço de um card. A tela só lista os que estão
+ * em espera (`held`): remetente fora do Espaço, ou que não provou ser quem
+ * diz ser.
+ */
+export interface InboundEmail {
+  id: string;
+  email_id: string;
+  item_id: string;
+  space_id: string;
+  from_address: string;
+  from_name: string | null;
+  subject: string | null;
+  status: 'processing' | 'done' | 'held' | 'rejected' | 'ignored';
+  /** Em espera: 'unverified' | 'unknown_sender' | 'no_permission'. */
+  reason: string | null;
+  preview: string | null;
+  attachment_count: number;
+  received_at: string;
 }
 
 export interface Item {
@@ -218,6 +244,8 @@ export interface Item {
    * semáforo verde e silencia o aviso de prazo, mesmo vencido.
    */
   done_at?: string | null;
+  /** Endereço de e-mail do card: card-<mail_token>@in.persontask.com.br. */
+  mail_token?: string | null;
   /** CRM: vínculo com o cadastro de Organização (opcional). */
   organization_id?: string | null;
   /** CRM: vínculo com o cadastro de Pessoa de contato (opcional). */

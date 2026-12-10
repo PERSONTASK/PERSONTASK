@@ -7,6 +7,7 @@ import type {
   Comment,
   Contact,
   CustomFieldDef,
+  InboundEmail,
   Invite,
   Item,
   ItemFieldValue,
@@ -23,6 +24,7 @@ import type {
 } from '@/types';
 import type { TemplateDef } from './templates';
 import { autoSchedule, DEFAULT_CALENDAR, nextWorkday, rollupTasks } from './schedule';
+import { newMailToken } from './inbound';
 
 // Raw item row with embedded relations (before hydration with profile/label maps).
 interface RawItem extends Omit<Item, 'assignees' | 'labels' | 'attachments' | 'comments'> {
@@ -1089,6 +1091,52 @@ export const api = {
     async remove(id: string): Promise<void> {
       const { error } = await supabase.from('comments').delete().eq('id', id);
       if (error) throw error;
+    },
+  },
+
+  // ── E-mail no card ──────────────────────────────────────────────────────
+  inbound: {
+    /**
+     * E-mails deste card esperando alguém aceitar ou recusar. O RLS só
+     * devolve para quem tem `item.edit`; para os demais a lista vem vazia.
+     * Erro (ex.: o SQL `email-inbound.sql` ainda não rodou) também vira
+     * lista vazia — a fila é um extra do card, não pode derrubá-lo.
+     */
+    async listHeld(itemId: string): Promise<InboundEmail[]> {
+      const { data, error } = await supabase
+        .from('inbound_emails')
+        .select('*')
+        .eq('item_id', itemId)
+        .eq('status', 'held')
+        .order('received_at');
+      if (error) return [];
+      return (data ?? []) as InboundEmail[];
+    },
+    /**
+     * Aceitar grava o e-mail no card (comentário + anexos), puxando-o do
+     * Resend na hora; `addContact` cadastra o remetente como contato, e os
+     * próximos e-mails dele entram direto. Recusar descarta.
+     */
+    async decide(
+      id: string,
+      action: 'approve' | 'reject',
+      addContact = false,
+    ): Promise<{ status: string; attachments?: number; contactCreated?: boolean }> {
+      const { data, error } = await supabase.functions.invoke('inbound-decide', { body: { id, action, addContact } });
+      if (error) {
+        // A Function responde 410 quando o Resend já apagou a mensagem.
+        const ctx = (error as { context?: Response }).context;
+        const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+        throw new Error(body?.error ?? error.message);
+      }
+      return data;
+    },
+    /** Troca o endereço do card. O antigo para de funcionar na hora. */
+    async regenerateToken(itemId: string): Promise<string> {
+      const token = newMailToken();
+      const { error } = await supabase.from('items').update({ mail_token: token }).eq('id', itemId);
+      if (error) throw error;
+      return token;
     },
   },
 
